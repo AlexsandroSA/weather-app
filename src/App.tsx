@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { appName, appVersion } from "@/helpers/envManager";
 import { GEOLOCATION_MESSAGES, weatherErrorMessage } from "@/helpers/messages";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -30,32 +30,42 @@ const App = () => {
         <CardContent className="space-y-4">
           <div aria-live="polite" className="space-y-4">
             {current && (
-              <div className="flex flex-row justify-between items-center" aria-busy={isLoading}>
+              <div
+                key={`${current.name}-${current.temp}-${current.type}`}
+                className="flex flex-row justify-between items-center transition-opacity duration-motion-base aria-busy:opacity-60"
+                aria-busy={isLoading}
+              >
                 <div>
-                  <p className="scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl">
+                  <p className="motion-enter scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl">
                     {current.temp}°C
                   </p>
-                  <p className="weather-location">
+                  <p className="motion-enter weather-location" style={{ "--stagger": 1 } as CSSProperties}>
                     {current.name}, {current.country}
                   </p>
-                  <p className="text-sm text-muted-foreground">{CONDITION_LABELS[current.type]}</p>
+                  <p className="motion-enter text-sm text-muted-foreground" style={{ "--stagger": 2 } as CSSProperties}>
+                    {CONDITION_LABELS[current.type]}
+                  </p>
                 </div>
-                <WeatherIcon condition={current.type} className="w-24 h-24" />
+                <WeatherIcon
+                  condition={current.type}
+                  className="motion-enter w-24 h-24"
+                  style={{ "--stagger": 3 } as CSSProperties}
+                />
               </div>
             )}
 
             {geo.status === "locating" && (
-              <p className="text-sm text-muted-foreground">Finding your location…</p>
+              <p className="motion-enter text-sm text-muted-foreground">Finding your location…</p>
             )}
 
             {(geo.status === "unsupported" || geo.status === "error") && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="motion-alert text-sm text-destructive">
                 {GEOLOCATION_MESSAGES[geo.status === "error" ? geo.reason : "unsupported"]}
               </p>
             )}
 
             {weather.status === "error" && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="motion-alert text-sm text-destructive">
                 {weatherErrorMessage(weather.error)}
               </p>
             )}
@@ -73,6 +83,12 @@ const App = () => {
               disabled={!position || isLoading}
               onClick={() => position && weather.load(position)}
             >
+              {isLoading && (
+                <span
+                  aria-hidden="true"
+                  className="mr-2 h-4 w-4 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"
+                />
+              )}
               {isLoading ? "Loading…" : current ? "Refresh" : "View your weather"}
             </Button>
           )}

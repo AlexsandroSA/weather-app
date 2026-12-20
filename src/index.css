@@ -95,3 +95,96 @@ body {
   justify-content: center;
   align-items: center;
 }
+/* ------------------------------------------------------------------
+ * Motion (docs/ANIMATIONS.md). Tokens first; use them everywhere.
+ * ------------------------------------------------------------------ */
+:root {
+  --motion-duration-instant: 100ms;
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 250ms;
+  --motion-duration-slow: 400ms;
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-enter: cubic-bezier(0, 0, 0, 1);
+  --motion-ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --motion-distance-sm: 8px;
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(var(--motion-distance-sm)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes shake-x {
+  0%, 100% { transform: translateX(0); }
+  25%, 75% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+}
+
+/* Entrance with an optional stagger: style="--stagger: 1" delays by 50 ms per step. */
+.motion-enter {
+  animation: fade-in-up var(--motion-duration-base) var(--motion-ease-enter) both;
+  animation-delay: calc(var(--stagger, 0) * 50ms);
+}
+
+.motion-alert {
+  animation:
+    fade-in var(--motion-duration-base) var(--motion-ease-standard) both,
+    shake-x 300ms var(--motion-ease-standard) 2 both;
+}
+
+/* Weather icon idle loops (SVG parts animated with CSS: transform/opacity only). */
+@keyframes wi-rotate { to { transform: rotate(360deg); } }
+@keyframes wi-fall {
+  0% { transform: translateY(-2px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(6px); opacity: 0; }
+}
+@keyframes wi-drift {
+  from { transform: translateX(-2px); }
+  to { transform: translateX(2px); }
+}
+@keyframes wi-pulse {
+  0%, 70%, 100% { opacity: 1; }
+  80% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weather-icon .wi-sun-rays {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: wi-rotate 24s linear infinite;
+  }
+  .weather-icon .wi-drop,
+  .weather-icon .wi-flake {
+    animation: wi-fall 1.4s linear infinite;
+  }
+  .weather-icon .wi-drop:nth-child(2n),
+  .weather-icon .wi-flake:nth-child(2n) { animation-delay: -0.5s; }
+  .weather-icon .wi-drop:nth-child(3n),
+  .weather-icon .wi-flake:nth-child(3n) { animation-delay: -0.9s; }
+  .weather-icon .wi-flake { animation-duration: 2.6s; }
+  .weather-icon .wi-cloud-back,
+  .weather-icon .wi-fog-line {
+    animation: wi-drift 4s ease-in-out infinite alternate;
+  }
+  .weather-icon .wi-fog-line:nth-child(2n) { animation-direction: alternate-reverse; }
+  /* Soft pulse, one per 3 s: far below the WCAG 2.3.1 limit of 3 flashes per second. */
+  .weather-icon .wi-bolt { animation: wi-pulse 3s ease-in-out infinite; }
+}
+
+/* Global safety net: anything that still animates becomes instant. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

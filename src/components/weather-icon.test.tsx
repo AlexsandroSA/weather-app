@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
 import { CONDITIONS } from "@/domain/condition";
 import { render } from "@/utils/test-utils";
 import { WeatherIcon } from "./weather-icon";
@@ -36,5 +38,24 @@ describe("WeatherIcon", () => {
     expect(renderIcon({ condition: "clear" }).querySelector(".wi-sun-rays")).not.toBeNull();
     expect(renderIcon({ condition: "rain" }).querySelectorAll(".wi-drop")).toHaveLength(4);
     expect(renderIcon({ condition: "thunderstorm" }).querySelector(".wi-bolt")).not.toBeNull();
+  });
+});
+
+// Vitest doesn't process CSS, so read the stylesheet directly.
+const readCss = () => readFileSync(`${process.cwd()}/src/index.css`, "utf8");
+
+describe("WeatherIcon motion", () => {
+  it("keeps the lightning pulse under 3 flashes per second (WCAG 2.3.1)", () => {
+    const css = readCss();
+    const match = css.match(/\.wi-bolt\s*{\s*animation:\s*wi-pulse\s+([\d.]+)s/);
+    expect(match).not.toBeNull();
+    expect(Number(match![1])).toBeGreaterThanOrEqual(1);
+  });
+
+  it("only animates icons when the user has not asked for reduced motion", () => {
+    const css = readCss();
+    const noPref = css.indexOf("@media (prefers-reduced-motion: no-preference)");
+    expect(noPref).toBeGreaterThan(-1);
+    expect(css.indexOf(".weather-icon .wi-sun-rays")).toBeGreaterThan(noPref);
   });
 });
