@@ -1,5 +1,6 @@
 # Guardrails for trunk-based development: every PR into main, and main itself,
-# must pass lint, type-check, unit tests and a production build.
+# must pass lint, type-check, unit tests (with a coverage floor), a production
+# build and the E2E suite.
 # See CONTRIBUTING.md.
 
 name: CI
@@ -42,8 +43,8 @@ jobs:
       - name: Type-check
         run: npm run type-check
 
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests with coverage floor
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build
@@ -57,3 +58,33 @@ jobs:
           if [ "$changed" -gt 400 ]; then
             echo "::warning title=Large PR::This PR changes $changed lines. Prefer PRs under 400 lines; consider splitting it."
           fi
+
+  e2e:
+    name: E2E (Chromium)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: npx playwright test --project=chromium
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
