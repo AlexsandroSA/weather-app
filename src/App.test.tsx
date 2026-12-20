@@ -147,10 +147,20 @@ describe("App", () => {
     });
   });
 
+  describe("load errors (A3)", () => {
+    it("shows the error instead of crashing when loading fails", async () => {
+      grantPosition();
+      getWeatherMock.mockRejectedValue(new Error("Network error while fetching the weather"));
+      render(<App />);
+
+      await userEvent.click(screen.getByRole("button", { name: "View your weather" }));
+
+      expect(await screen.findByText("Network error while fetching the weather")).toBeInTheDocument();
+    });
+  });
+
   // Known bugs (docs/TECHNICAL_PLAN.md). These pass while the bug exists;
   // when Phase 1 fixes it they fail: then turn them into normal tests.
-  // A3 (crash when the service returns undefined) is not pinned here: it
-  // surfaces as an unhandled rejection, which would fail the whole run.
   describe("known bugs", () => {
     it.fails("A4: shows a message when location permission is denied", () => {
       denyPosition();

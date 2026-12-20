@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { appName, appVersion } from "@/helpers/envManager";
-import { getWeatherByCoords } from "@/api/services/weather.service";
+import { getWeatherByCoords, type Weather } from "@/api/services/weather.service";
 import {
   Card,
   CardContent,
@@ -10,18 +10,10 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ICON_ENUM } from "@/enums/icons.enum";
-import type { Condition } from "@/domain/condition";
 
 interface ErrorMessage {
   status: string;
   message: string;
-}
-
-interface Weather {
-  temp: number;
-  type: Condition;
-  name: string;
-  country: string;
 }
 
 interface Position {
@@ -47,17 +39,11 @@ const App: React.FC = () => {
   }, [geo]);
 
   async function handleClickLoadWeather() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const response: any = await getWeatherByCoords(lat, lon);
-
-    const data = {
-      temp: response.temp,
-      type: response.type,
-      name: response.name,
-      country: response.country,
-    };
-
-    setWeather(data);
+    try {
+      setWeather(await getWeatherByCoords(lat, lon));
+    } catch (e) {
+      setError({ message: e instanceof Error ? e.message : String(e), status: "" });
+    }
   }
 
   useEffect(() => {
