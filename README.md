@@ -92,6 +92,13 @@ The app supports dynamic backgrounds for these weather conditions:
 | ❄️ Snow | Light blue with snowfall effect |
 | ⛈️ Thunderstorm | Dark purple with lightning |
 
+## 📚 Documentation
+
+- [docs/PROJECT.md](docs/PROJECT.md) — idea and goal, architecture, configuration, known issues and roadmap
+- [docs/GLOSSARY.md](docs/GLOSSARY.md) — main concepts and terms mapped to the code
+- [docs/TECHNICAL_PLAN.md](docs/TECHNICAL_PLAN.md) — technical analysis and phased improvement plan
+- [CONTRIBUTING.md](CONTRIBUTING.md) — trunk-based workflow, small PRs and guardrails
+
 ## 📄 License
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
