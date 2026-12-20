@@ -9,7 +9,10 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: "autoUpdate",   
+      registerType: "autoUpdate",
+      // Use the hand-written public/site.webmanifest (linked in index.html)
+      // instead of a generated second manifest.
+      manifest: false,   
       devOptions: {
         enabled: false,
         navigateFallback: 'index.html',
