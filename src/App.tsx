@@ -4,20 +4,26 @@ import { GEOLOCATION_MESSAGES, weatherErrorMessage } from "@/helpers/messages";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useWeather } from "@/hooks/useWeather";
 import { useEffectsPreference } from "@/hooks/useEffectsPreference";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { WeatherBackground } from "@/components/weather-background";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { WeatherIcon } from "@/components/weather-icon";
 import { CONDITION_LABELS } from "@/domain/condition";
 
+const formatTime = (epochMs: number) =>
+  new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(epochMs);
+
 const App = () => {
   const geo = useGeolocation();
   const weather = useWeather();
   const [effects, toggleEffects] = useEffectsPreference();
+  const online = useOnlineStatus();
 
   const position = geo.status === "ready" ? geo.position : undefined;
   const isLoading = weather.status === "loading";
-  const current = "weather" in weather ? weather.weather : undefined;
+  const current = weather.weather;
+  const updatedAt = weather.updatedAt;
 
   useEffect(() => {
     if (weather.status === "error") console.error(weather.error);
@@ -34,6 +40,12 @@ const App = () => {
 
         <CardContent className="space-y-4">
           <div aria-live="polite" className="space-y-4">
+            {!online && (
+              <p className="motion-enter rounded-md bg-muted px-3 py-2 text-sm">
+                You're offline.{updatedAt ? ` Showing the last update from ${formatTime(updatedAt)}.` : ""}
+              </p>
+            )}
+
             {current && (
               <div
                 key={`${current.name}-${current.temp}-${current.type}`}
@@ -50,6 +62,11 @@ const App = () => {
                   <p className="motion-enter text-sm text-muted-foreground" style={{ "--stagger": 2 } as CSSProperties}>
                     {CONDITION_LABELS[current.type]}
                   </p>
+                  {updatedAt && (
+                    <p className="text-xs text-muted-foreground">
+                      Updated <time dateTime={new Date(updatedAt).toISOString()}>{formatTime(updatedAt)}</time>
+                    </p>
+                  )}
                 </div>
                 <WeatherIcon
                   condition={current.type}

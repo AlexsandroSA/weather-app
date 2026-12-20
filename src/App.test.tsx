@@ -1,5 +1,6 @@
 import App from "./App";
-import { render, screen, userEvent } from "./utils/test-utils";
+import { act, render, screen, userEvent } from "./utils/test-utils";
+import { saveLastWeather } from "@/helpers/weatherCache";
 import { getWeatherByCoords, WeatherError, type Weather } from "@/api/services/weather.service";
 import { CONDITION_LABELS } from "@/domain/condition";
 import { GEOLOCATION_MESSAGES } from "@/helpers/messages";
@@ -64,6 +65,7 @@ const viewButton = () => screen.getByRole("button", { name: "View your weather" 
 
 describe("App", () => {
   beforeEach(() => {
+    localStorage.clear();
     getWeatherMock.mockReset();
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -250,6 +252,42 @@ describe("App", () => {
       expect(toggle).toHaveAttribute("aria-pressed", "true");
       expect(background()).toHaveAttribute("data-effects", "off");
       expect(localStorage.getItem("weather-app:effects")).toBe("off");
+    });
+  });
+
+  describe("offline (U2)", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it("shows the last cached weather on start, with its update time", () => {
+      grantPosition();
+      saveLastWeather(LISBON_WEATHER, Date.now() - 5 * 60_000);
+      render(<App />);
+
+      expect(screen.getByText("21°C")).toBeInTheDocument();
+      expect(screen.getByText(/^Updated/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
+    });
+
+    it("tells the user they are offline and what they are looking at", () => {
+      grantPosition();
+      saveLastWeather(LISBON_WEATHER, Date.now() - 5 * 60_000);
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      render(<App />);
+
+      expect(screen.getByText(/You're offline\. Showing the last update from/)).toBeInTheDocument();
+    });
+
+    it("updates the offline notice when the connection changes", () => {
+      grantPosition();
+      render(<App />);
+      expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument();
+
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+
+      expect(screen.getByText("You're offline.")).toBeInTheDocument();
     });
   });
 

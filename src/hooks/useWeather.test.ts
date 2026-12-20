@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { getWeatherByCoords, WeatherError, type Weather } from "@/api/services/weather.service";
+import { loadLastWeather, saveLastWeather } from "@/helpers/weatherCache";
 import { useWeather } from "./useWeather";
 
 vi.mock("@/api/services/weather.service", async (importOriginal) => ({
@@ -14,6 +15,7 @@ const WEATHER: Weather = { temp: 10, type: "rain", name: "Porto", country: "PT" 
 const signalOfCall = (n: number) => getWeatherMock.mock.calls[n][2]?.signal as AbortSignal;
 
 beforeEach(() => {
+  localStorage.clear();
   getWeatherMock.mockReset();
 });
 
@@ -82,5 +84,31 @@ describe("useWeather", () => {
     unmount();
 
     expect(signalOfCall(0).aborted).toBe(true);
+  });
+
+  it("starts from the cached weather, if any", () => {
+    saveLastWeather(WEATHER, Date.now() - 60_000);
+    const { result } = renderHook(() => useWeather());
+    expect(result.current).toMatchObject({ status: "idle", weather: WEATHER, updatedAt: expect.any(Number) });
+  });
+
+  it("caches a successful load with its time", async () => {
+    getWeatherMock.mockResolvedValue(WEATHER);
+    const { result } = renderHook(() => useWeather());
+
+    act(() => result.current.load(POSITION));
+
+    await waitFor(() => expect(result.current.status).toBe("success"));
+    expect(loadLastWeather()).toEqual({ weather: WEATHER, savedAt: result.current.updatedAt });
+  });
+
+  it("does not cache a failed load", async () => {
+    getWeatherMock.mockRejectedValue(new WeatherError("network", "down"));
+    const { result } = renderHook(() => useWeather());
+
+    act(() => result.current.load(POSITION));
+
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(loadLastWeather()).toBeUndefined();
   });
 });
