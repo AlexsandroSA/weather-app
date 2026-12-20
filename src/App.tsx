@@ -30,12 +30,12 @@ const App = () => {
   }, [weather]);
 
   return (
-    <div>
+    <main>
       <WeatherBackground condition={current?.type} effects={effects} />
 
       <Card className="w-80">
         <CardHeader>
-          <CardTitle>{appName}</CardTitle>
+          <CardTitle as="h1">{appName}</CardTitle>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -81,13 +81,13 @@ const App = () => {
             )}
 
             {(geo.status === "unsupported" || geo.status === "error") && (
-              <p role="alert" className="motion-alert text-sm text-destructive">
+              <p role="alert" className="motion-alert text-sm text-red-700">
                 {GEOLOCATION_MESSAGES[geo.status === "error" ? geo.reason : "unsupported"]}
               </p>
             )}
 
             {weather.status === "error" && (
-              <p role="alert" className="motion-alert text-sm text-destructive">
+              <p role="alert" className="motion-alert text-sm text-red-700">
                 {weatherErrorMessage(weather.error)}
               </p>
             )}
@@ -125,7 +125,7 @@ const App = () => {
           )}
         </CardFooter>
       </Card>
-    </div>
+    </main>
   );
 };
 

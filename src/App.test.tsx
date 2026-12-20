@@ -80,9 +80,10 @@ describe("App", () => {
       grantPosition();
     });
 
-    it("renders the app name as the title", () => {
+    it("renders the app name as the page's h1, inside the main landmark", () => {
       render(<App />);
-      expect(screen.getByRole("heading", { name: "Weather App" })).toBeInTheDocument();
+      const heading = screen.getByRole("heading", { level: 1, name: "Weather App" });
+      expect(screen.getByRole("main")).toContainElement(heading);
     });
 
     it("renders the version in the footer", () => {
