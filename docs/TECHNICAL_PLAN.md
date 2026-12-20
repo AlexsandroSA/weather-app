@@ -151,7 +151,7 @@ Upgrade majors one per PR, with the test suite as the guard. Not needed for corr
 ### Phase 4: Make the README true (L)
 Do these after the app is stable. Each item is independent.
 1. **Local icons (S):** bundle SVGs in `src/assets` or `public/`. Replace `ICON_ENUM` with an import map. This closes S3 and the icon half of offline (U2).
-2. **Dynamic backgrounds (M):** a `data-condition` attribute on the root plus per-condition CSS gradients. Add rain, snow and lightning with CSS animation only, and respect `prefers-reduced-motion`.
+2. **Dynamic backgrounds (M):** a `data-condition` attribute on the root plus per-condition CSS gradients. Add rain, snow and lightning with CSS animation only, and respect `prefers-reduced-motion`. Follow [ANIMATIONS.md](ANIMATIONS.md) (tool ladder, motion tokens, micro-interaction catalog, and the WCAG no-flash rule for lightning).
 3. **Offline (M):** keep the last successful result (in `localStorage`, or Workbox runtime caching of the same-origin proxy route) and show a visible "offline, showing last update at HH:MM" state. Don't cache third-party URLs that contain the API key.
 4. **Accessibility (S):** `aria-live="polite"` on the result and error region, meaningful `alt` and caption text, visible focus, contrast check on each background.
 5. Optional: °C/°F toggle, dark mode toggle (tokens exist), city search.

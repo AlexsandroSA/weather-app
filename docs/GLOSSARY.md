@@ -47,6 +47,10 @@ Main concepts used in the Weather App, grouped by theme. File paths are relative
 | **CVA (class-variance-authority)** | Library that defines component style variants, used by `Button`. |
 | **Tailwind CSS** | Utility-first CSS framework. Theme tokens are CSS variables in `src/index.css`. |
 | **Design tokens / CSS variables** | `--background`, `--primary`, `--muted-foreground`, etc., with light and `.dark` sets. Dark mode is defined but has no toggle. |
+| **Micro-interaction** | Small, purposeful animated feedback for one action (button press, focus, loading, data arriving). The catalog is in [ANIMATIONS.md](ANIMATIONS.md#7-micro-interaction-catalog). |
+| **Animation ladder** | The rule for choosing an animation tool: CSS first, then SVG (animated with CSS), then native JS (Web Animations API), and an external library only when justified. See [ANIMATIONS.md](ANIMATIONS.md#2-tool-selection-ladder). |
+| **Motion tokens** | Shared CSS variables for animation durations, easings and distances (`--motion-duration-*`, `--motion-ease-*`). |
+| **Reduced motion** | The OS-level preference (`prefers-reduced-motion: reduce`) that every animation must respect, by stopping loops and replacing movement with fades. |
 | **lucide-react** | Icon library (installed, not used by the weather card). |
 
 ## Build, PWA and configuration
