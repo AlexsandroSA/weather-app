@@ -67,7 +67,7 @@ Main concepts used in the Weather App, grouped by theme. File paths are relative
 | **Vitest** | Unit test runner (jsdom environment, globals on). `npm test`. | `src/App.test.tsx`, `src/test/setup.ts` |
 | **Testing Library** | Renders components and queries them like a user would. Wrapped by `test-utils`. | `src/utils/test-utils.tsx` |
 | **Playwright (E2E)** | Browser-level tests against the running app. `npm run e2e`. | `tests-e2e/`, `playwright.config.ts` |
-| **ESLint** | Linting with `--max-warnings 0`. `npm run lint`. | `.eslintrc.json` |
+| **ESLint** | Linting with `--max-warnings 0` (flat config). `npm run lint`. | `eslint.config.js` |
 | **Type-check** | `tsc` without emit. Also the first step of `npm run build`. | `tsconfig.json` |
 | **PR check (CI)** | GitHub Actions workflow on pull requests to `main`: install, test, build. | `.github/workflows/pull_request.yml` |
 | **Dependabot** | Bot that opens dependency-update PRs (see the git history). | GitHub |
