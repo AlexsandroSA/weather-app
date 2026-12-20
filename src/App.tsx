@@ -5,7 +5,8 @@ import { useGeolocation } from "@/hooks/useGeolocation";
 import { useWeather } from "@/hooks/useWeather";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ICON_ENUM } from "@/enums/icons.enum";
+import { WeatherIcon } from "@/components/weather-icon";
+import { CONDITION_LABELS } from "@/domain/condition";
 
 const App = () => {
   const geo = useGeolocation();
@@ -37,8 +38,9 @@ const App = () => {
                   <p className="weather-location">
                     {current.name}, {current.country}
                   </p>
+                  <p className="text-sm text-muted-foreground">{CONDITION_LABELS[current.type]}</p>
                 </div>
-                <img className="w-24" src={ICON_ENUM[current.type]} alt={current.type} />
+                <WeatherIcon condition={current.type} className="w-24 h-24" />
               </div>
             )}
 

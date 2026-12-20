@@ -1,7 +1,7 @@
 import App from "./App";
 import { render, screen, userEvent } from "./utils/test-utils";
 import { getWeatherByCoords, WeatherError, type Weather } from "@/api/services/weather.service";
-import { ICON_ENUM } from "@/enums/icons.enum";
+import { CONDITION_LABELS } from "@/domain/condition";
 import { GEOLOCATION_MESSAGES } from "@/helpers/messages";
 
 vi.mock("@/helpers/envManager", () => ({
@@ -182,7 +182,8 @@ describe("App", () => {
 
       expect(await screen.findByText("21°C")).toBeInTheDocument();
       expect(screen.getByText("Lisbon, PT")).toBeInTheDocument();
-      expect(screen.getByRole("img", { name: "clouds" })).toHaveAttribute("src", ICON_ENUM.clouds);
+      expect(screen.getByText("Cloudy")).toBeInTheDocument();
+      expect(document.querySelector('svg[data-condition="clouds"]')).toHaveAttribute("aria-hidden", "true");
       expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
     });
 
@@ -203,7 +204,7 @@ describe("App", () => {
       expect(getWeatherMock).toHaveBeenCalledTimes(2);
     });
 
-    it.each(["snow", "thunderstorm", "atmosphere"] as const)("shows the %s icon", async (type) => {
+    it.each(["snow", "thunderstorm", "atmosphere"] as const)("shows the %s icon and label", async (type) => {
       grantPosition();
       getWeatherMock.mockResolvedValue({ ...LISBON_WEATHER, temp: -4, type });
       render(<App />);
@@ -211,7 +212,8 @@ describe("App", () => {
       await userEvent.click(viewButton());
 
       expect(await screen.findByText("-4°C")).toBeInTheDocument();
-      expect(screen.getByRole("img", { name: type })).toHaveAttribute("src", ICON_ENUM[type]);
+      expect(screen.getByText(CONDITION_LABELS[type])).toBeInTheDocument();
+      expect(document.querySelector(`svg[data-condition="${type}"]`)).toBeInTheDocument();
     });
   });
 

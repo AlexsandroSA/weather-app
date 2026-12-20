@@ -42,3 +42,14 @@ export function toCondition(owmMain: string): Condition {
   if (ATMOSPHERE_GROUP.has(key)) return "atmosphere";
   return FALLBACK_CONDITION;
 }
+
+/** Human-readable label shown next to the icon. */
+export const CONDITION_LABELS: Record<Condition, string> = {
+  clear: "Clear sky",
+  clouds: "Cloudy",
+  drizzle: "Drizzle",
+  rain: "Rain",
+  snow: "Snow",
+  thunderstorm: "Thunderstorm",
+  atmosphere: "Fog or haze",
+};

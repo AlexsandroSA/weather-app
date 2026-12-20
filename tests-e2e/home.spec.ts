@@ -39,7 +39,7 @@ test.describe("with location access", () => {
 
     await expect(page.getByText("21°C")).toBeVisible();
     await expect(page.getByText("Lisbon, PT")).toBeVisible();
-    await expect(page.getByRole("img", { name: "clouds" })).toBeVisible();
+    await expect(page.getByText("Cloudy")).toBeVisible();
 
     expect(calls).toHaveLength(1);
     expect(Object.fromEntries(calls[0].searchParams)).toEqual({
@@ -63,7 +63,7 @@ test.describe("with location access", () => {
     await page.getByRole("button", { name: "Refresh" }).click();
 
     await expect(page.getByText("18°C")).toBeVisible();
-    await expect(page.getByRole("img", { name: "thunderstorm" })).toBeVisible();
+    await expect(page.getByText("Thunderstorm")).toBeVisible();
     expect(calls).toHaveLength(1);
   });
 

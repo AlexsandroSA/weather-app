@@ -1,4 +1,4 @@
-import { CONDITIONS, FALLBACK_CONDITION, isCondition, toCondition } from "./condition";
+import { CONDITION_LABELS, CONDITIONS, FALLBACK_CONDITION, isCondition, toCondition } from "./condition";
 
 describe("toCondition", () => {
   it.each([
@@ -37,5 +37,11 @@ describe("isCondition", () => {
   it("rejects anything else, including the old misspelling", () => {
     expect(isCondition("thunderstom")).toBe(false);
     expect(isCondition("Rain")).toBe(false);
+  });
+});
+
+describe("CONDITION_LABELS", () => {
+  it("has a non-empty label for every condition", () => {
+    for (const condition of CONDITIONS) expect(CONDITION_LABELS[condition]).toMatch(/\S/);
   });
 });
