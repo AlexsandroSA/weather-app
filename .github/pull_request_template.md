@@ -1,16 +1,18 @@
-## Describe your changes
+## What and why
+
+<!-- One small, focused change. Link the plan item if any, e.g. TECHNICAL_PLAN A3. -->
 
 ## Type of change
 
-Please delete options that are not relevant.
-
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] This change requires a documentation update
+- [ ] fix — bug fix
+- [ ] feat — new functionality
+- [ ] refactor / chore / ci / docs / test
+- [ ] Breaking change
 
 ## Checklist
 
-- [ ] I have performed a self-review of my code
-- [ ] If it is a core feature, I have added thorough tests.
-- [ ] Do we need to implement analytics?
+- [ ] Small and focused (ideally < 400 changed lines, lived < 1 day)
+- [ ] `npm run check` passes locally (lint, type-check, unit tests)
+- [ ] Tests added or updated for behavior changes
+- [ ] Docs updated if behavior, setup or scripts changed
+- [ ] Self-reviewed the diff

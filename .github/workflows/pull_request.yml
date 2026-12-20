@@ -1,34 +1,59 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
+# Guardrails for trunk-based development: every PR into main, and main itself,
+# must pass lint, type-check, unit tests and a production build.
+# See CONTRIBUTING.md.
 
-name: Check pull request
+name: CI
 
 on:
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
+  push:
+    branches: ["main"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-
+  guardrails:
+    name: Guardrails
     runs-on: ubuntu-latest
 
-    strategy:
-      matrix:
-        node-version: [20.x]
-
     steps:
-    - uses: actions/checkout@v4
-    - name: Use node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-    - name: Install dependencies
-      run: npm ci
+      - name: Use Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
 
-    - name: Run tests
-      run: npm test
+      - name: Install dependencies
+        run: npm ci
 
-    - name: Build
-      run: npm run build --if-present
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: PR size check (small PRs)
+        if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --numstat "origin/${{ github.base_ref }}...HEAD" -- . ':(exclude)package-lock.json' \
+            | awk '{ s += $1 + $2 } END { print s + 0 }')
+          echo "Changed lines (excluding package-lock.json): $changed"
+          if [ "$changed" -gt 400 ]; then
+            echo "::warning title=Large PR::This PR changes $changed lines. Prefer PRs under 400 lines; consider splitting it."
+          fi
