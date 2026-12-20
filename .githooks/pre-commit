@@ -1,0 +1,20 @@
+#!/bin/sh
+# Guardrail: no commits on main (trunk-based with short-lived branches + PRs),
+# and every commit must pass lint, type-check and unit tests.
+# Emergency bypass: ALLOW_MAIN=1 (main only) or `git commit --no-verify`.
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+
+if [ "$branch" = "main" ] && [ "$ALLOW_MAIN" != "1" ]; then
+  echo "✖ Direct commits to main are not allowed."
+  echo "  Create a short-lived branch:  git switch -c <type>/<short-description>"
+  echo "  (bypass only in emergencies:  ALLOW_MAIN=1 git commit ...)"
+  exit 1
+fi
+
+echo "▶ Running guardrails (lint, type-check, unit tests)…"
+npm run --silent check || {
+  echo "✖ Guardrails failed. Fix the errors above before committing."
+  exit 1
+}
+echo "✔ Guardrails passed."
