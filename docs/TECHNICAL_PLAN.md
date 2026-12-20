@@ -8,6 +8,34 @@ The app is a ~150-line single-screen React MVP with a solid toolchain around it.
 
 Recommended order: **fix correctness → make it robust and tested → fix the tooling and CI → build the promised features**.
 
+## Status (updated 2026-12-20)
+
+The analysis below is kept as the baseline it was written against. Execution, one PR per context:
+
+| Phase | Item | Status | Branch |
+|-------|------|--------|--------|
+| 0 | Lint green, CI checks, git hooks (Q3, T2, T5) | ✅ Done | `chore/guardrails` (#65) |
+| 0 | Node 24 LTS (D1, T1); non-major security bumps (S2) | ✅ Done | `chore/security-deps` |
+| 0 / 3 | `tailwindcss-animate` to devDeps (S5); remove dead code and deps (T3, T4); drop `@types/jest` (Q4) | ✅ Done | `chore/cleanup-deps` |
+| 1 | Condition domain model (A1, A2) | ✅ Done | `fix/weather-conditions` |
+| 1 | Service: typed errors, validation, config guard, timeout, rounded coordinates (A3, A5, A7–A10, S4) | ✅ Done | `fix/weather-service` |
+| 1 | App state machine, hooks, geolocation errors, refresh (A4, A6, A11, U4) | ✅ Done | `fix/app-states` |
+| 2 | Unit tests for every component, helper and util | ✅ Done | `test/ui-components-and-utils`, `test/helpers-and-service`, `test/app-flow` |
+| 2 | E2E in CI, coverage floor (Q1, Q2) | ✅ Done | `test/e2e` |
+| 3 | Vitest 5, ESLint 10, `vite-plugin-pwa` 2; `npm audit` 0 (S2) | ✅ Done | `chore/security-deps` |
+| 3 | API key proxy (S1, D2) | ✅ Done, **opt-in**: set the Netlify variables to switch | `feat/api-proxy` |
+| 3 | Security headers, CSP (report-only), single manifest (T8) | ✅ Done; **enforce CSP** after a deploy preview | `chore/security-headers` |
+| 3b | Vite 8, TypeScript 7, Tailwind 4, React 19 | ⏸ Not started (optional) | n/a |
+| 4 | Local SVG icons (S3, U2 icons) | ✅ Done | `feat/local-icons` |
+| 4 | Motion tokens, micro-interactions (ANIMATIONS.md) | ✅ Done | `feat/motion-and-micro-interactions` |
+| 4 | Dynamic backgrounds, "Reduce effects" (U1, D4) | ✅ Done | `feat/dynamic-backgrounds` |
+| 4 | Offline: last result with update time (U2) | ✅ Done | `feat/offline-last-result` |
+| 4 | Accessibility pass (U5) | ✅ Done | `fix/a11y-structure` |
+| 4 | °C/°F, dark mode toggle, city search (U3, U6) | ⏸ Optional, not started | n/a |
+| 5 | Docs and README in sync (T7) | ✅ Done | `docs/update-after-plan` |
+
+Decisions taken: D1 Node 24 LTS · D2 Netlify Function proxy (opt-in) · D3 hand-written type guards · D4 backgrounds implemented · D5 Vitest 5 for security, other majors deferred to 3b.
+
 ## 2. Baseline (measured on 2026-12-20, Node 26.6)
 
 | Check | Result |
