@@ -1,6 +1,3 @@
-// `it` is imported explicitly: the global one is typed by @types/jest,
-// which has no `it.fails` (TECHNICAL_PLAN Q4).
-import { it } from "vitest";
 import App from "./App";
 import { render, screen, userEvent } from "./utils/test-utils";
 import { getWeatherByCoords } from "@/api/services/weather.service";

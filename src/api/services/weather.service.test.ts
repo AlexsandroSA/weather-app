@@ -1,6 +1,3 @@
-// `it` is imported explicitly: the global one is typed by @types/jest,
-// which has no `it.fails` (TECHNICAL_PLAN Q4).
-import { it } from "vitest";
 import { getWeatherByCoords } from "./weather.service";
 
 vi.mock("../../helpers/envManager", () => ({
