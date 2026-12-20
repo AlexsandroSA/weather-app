@@ -188,3 +188,119 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------------------
+ * Dynamic background (src/components/weather-background.tsx)
+ * ------------------------------------------------------------------ */
+.weather-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weather-bg-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--motion-duration-slow) var(--motion-ease-standard);
+}
+.weather-bg-layer[data-active="true"] { opacity: 1; }
+
+.weather-bg-layer[data-layer="none"]         { background: linear-gradient(to top, #f3f4f6, #d1d5db); }
+.weather-bg-layer[data-layer="clear"]        { background: linear-gradient(to bottom, #fde68a, #fb923c 55%, #f472b6); }
+.weather-bg-layer[data-layer="clouds"]       { background: linear-gradient(to bottom, #f1f5f9, #cbd5e1 55%, #94a3b8); }
+.weather-bg-layer[data-layer="drizzle"]      { background: linear-gradient(to bottom, #e0f2fe, #bfdbfe 55%, #93c5fd); }
+.weather-bg-layer[data-layer="rain"]         { background: linear-gradient(to bottom, #1e3a8a, #1d4ed8 60%, #3b82f6); }
+.weather-bg-layer[data-layer="snow"]         { background: linear-gradient(to bottom, #e0f2fe, #bfdbfe 50%, #93c5fd); }
+.weather-bg-layer[data-layer="thunderstorm"] { background: linear-gradient(to bottom, #1e1b4b, #312e81 55%, #4c1d95); }
+.weather-bg-layer[data-layer="atmosphere"]   { background: linear-gradient(to bottom, #f1f5f9, #e2e8f0 50%, #cbd5e1); }
+
+.weather-bg-particles,
+.weather-bg-mist {
+  position: absolute;
+  inset: 0;
+}
+
+.weather-bg-drop,
+.weather-bg-flake {
+  position: absolute;
+  top: -15vh;
+  left: var(--x);
+  will-change: transform;
+}
+
+.weather-bg-drop {
+  width: 2px;
+  height: 12vh;
+  border-radius: 1px;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.55));
+}
+.weather-bg-particles[data-kind="drop"] { transform: rotate(8deg) scale(1.1); }
+
+.weather-bg-flake {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 6px rgb(37 99 235 / 0.45);
+}
+
+.weather-bg-mist-blob {
+  position: absolute;
+  top: calc(15% + var(--i) * 25%);
+  left: -20%;
+  width: 70%;
+  height: 30%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.55), transparent);
+}
+
+.weather-bg-lightning {
+  position: absolute;
+  inset: 0;
+  background: rgb(237 233 254);
+  opacity: 0;
+}
+
+@keyframes bg-fall {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--drift, 0), 130vh, 0); }
+}
+@keyframes bg-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(60vw); }
+}
+/* Two soft flashes 300 ms apart every 8 s: under WCAG 2.3.1's 3 flashes per second,
+   and low opacity, so it is never a full-screen high-contrast flash. */
+@keyframes bg-lightning {
+  0%, 88%, 100% { opacity: 0; }
+  89% { opacity: 0.22; }
+  91% { opacity: 0; }
+  92.5% { opacity: 0.15; }
+  94% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weather-bg-drop,
+  .weather-bg-flake {
+    animation: bg-fall var(--duration) linear var(--delay) infinite;
+  }
+  .weather-bg-mist-blob {
+    animation: bg-drift calc(40s + var(--i) * 12s) ease-in-out calc(var(--i) * -9s) infinite alternate;
+  }
+  .weather-bg-lightning {
+    animation: bg-lightning 8s linear infinite;
+  }
+}
+
+/* No moving background at all when the user asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .weather-bg-particles,
+  .weather-bg-mist,
+  .weather-bg-lightning { display: none; }
+}
+
+/* Pause everything while the tab is hidden. */
+.weather-bg[data-paused="true"] * { animation-play-state: paused; }

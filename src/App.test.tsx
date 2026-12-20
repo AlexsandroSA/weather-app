@@ -217,6 +217,42 @@ describe("App", () => {
     });
   });
 
+  describe("background and effects", () => {
+    const background = () => document.querySelector(".weather-bg")!;
+
+    afterEach(() => localStorage.clear());
+
+    it("matches the background to the loaded condition", async () => {
+      grantPosition();
+      getWeatherMock.mockResolvedValue({ ...LISBON_WEATHER, type: "rain" });
+      render(<App />);
+      expect(background()).toHaveAttribute("data-condition", "none");
+
+      await userEvent.click(viewButton());
+
+      await screen.findByText("21°C");
+      expect(background()).toHaveAttribute("data-condition", "rain");
+    });
+
+    it("lets the user turn moving effects off, and remembers it", async () => {
+      grantPosition();
+      getWeatherMock.mockResolvedValue({ ...LISBON_WEATHER, type: "rain" });
+      render(<App />);
+      expect(screen.queryByRole("button", { name: "Reduce effects" })).not.toBeInTheDocument();
+      await userEvent.click(viewButton());
+
+      const toggle = await screen.findByRole("button", { name: "Reduce effects" });
+      expect(toggle).toHaveAttribute("aria-pressed", "false");
+      expect(background()).toHaveAttribute("data-effects", "on");
+
+      await userEvent.click(toggle);
+
+      expect(toggle).toHaveAttribute("aria-pressed", "true");
+      expect(background()).toHaveAttribute("data-effects", "off");
+      expect(localStorage.getItem("weather-app:effects")).toBe("off");
+    });
+  });
+
   describe("load errors (A3)", () => {
     it("shows a friendly message for a WeatherError and lets the user retry", async () => {
       grantPosition();

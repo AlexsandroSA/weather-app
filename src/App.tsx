@@ -3,6 +3,8 @@ import { appName, appVersion } from "@/helpers/envManager";
 import { GEOLOCATION_MESSAGES, weatherErrorMessage } from "@/helpers/messages";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useWeather } from "@/hooks/useWeather";
+import { useEffectsPreference } from "@/hooks/useEffectsPreference";
+import { WeatherBackground } from "@/components/weather-background";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { WeatherIcon } from "@/components/weather-icon";
@@ -11,6 +13,7 @@ import { CONDITION_LABELS } from "@/domain/condition";
 const App = () => {
   const geo = useGeolocation();
   const weather = useWeather();
+  const [effects, toggleEffects] = useEffectsPreference();
 
   const position = geo.status === "ready" ? geo.position : undefined;
   const isLoading = weather.status === "loading";
@@ -22,6 +25,8 @@ const App = () => {
 
   return (
     <div>
+      <WeatherBackground condition={current?.type} effects={effects} />
+
       <Card className="w-80">
         <CardHeader>
           <CardTitle>{appName}</CardTitle>
@@ -94,8 +99,13 @@ const App = () => {
           )}
         </CardContent>
 
-        <CardFooter>
+        <CardFooter className="justify-between">
           <p className="text-sm text-muted-foreground">Version {appVersion}</p>
+          {current && (
+            <Button variant="ghost" size="sm" aria-pressed={!effects} onClick={toggleEffects}>
+              Reduce effects
+            </Button>
+          )}
         </CardFooter>
       </Card>
     </div>

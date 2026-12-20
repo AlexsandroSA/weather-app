@@ -6,9 +6,11 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        ghost: "hover:bg-accent hover:text-accent-foreground",
       },
       size: {
         default: "h-10 px-4 py-2",
+        sm: "h-8 rounded-md px-2 text-xs",
       },
     },
     defaultVariants: {
