@@ -1,59 +1,23 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useEffect } from "react";
 import { appName, appVersion } from "@/helpers/envManager";
-import { getWeatherByCoords, type Weather } from "@/api/services/weather.service";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { GEOLOCATION_MESSAGES, weatherErrorMessage } from "@/helpers/messages";
+import { useGeolocation } from "@/hooks/useGeolocation";
+import { useWeather } from "@/hooks/useWeather";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ICON_ENUM } from "@/enums/icons.enum";
 
-interface ErrorMessage {
-  status: string;
-  message: string;
-}
+const App = () => {
+  const geo = useGeolocation();
+  const weather = useWeather();
 
-interface Position {
-  lat: number;
-  lon: number;
-}
-
-const App: React.FC = () => {
-  const [error, setError] = useState<ErrorMessage>();
-  const [weather, setWeather] = useState<Weather>();
-  const [position, setPosition] = useState<Position>({ lat: 0, lon: 0 });
-
-  const geo = useMemo(() => navigator.geolocation, []);
-  const lat = position ? position.lat : 0;
-  const lon = position ? position.lon : 0;
-
-  const savePosition = useCallback(() => {
-    geo.getCurrentPosition((position) => {
-      const { latitude, longitude } = position.coords;
-
-      setPosition({ lat: latitude, lon: longitude });
-    });
-  }, [geo]);
-
-  async function handleClickLoadWeather() {
-    try {
-      setWeather(await getWeatherByCoords(lat, lon));
-    } catch (e) {
-      setError({ message: e instanceof Error ? e.message : String(e), status: "" });
-    }
-  }
+  const position = geo.status === "ready" ? geo.position : undefined;
+  const isLoading = weather.status === "loading";
+  const current = "weather" in weather ? weather.weather : undefined;
 
   useEffect(() => {
-    if (!geo) {
-      setError({ message: "Geolocation is not supported", status: "" });
-      return;
-    }
-
-    savePosition();
-  }, [geo, savePosition]);
+    if (weather.status === "error") console.error(weather.error);
+  }, [weather]);
 
   return (
     <div>
@@ -62,34 +26,52 @@ const App: React.FC = () => {
           <CardTitle>{appName}</CardTitle>
         </CardHeader>
 
-        <CardContent>
-          {error && error.message && <p>{error.message}</p>}
-
-          {weather && (
-            <div className="flex flex-row justify-between items-center">
-              <div>
-                <h3 className="scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl">
-                  {weather.temp}°C
-                </h3>
-                <p className="weather-location">
-                  {weather.name}, {weather.country}
-                </p>
+        <CardContent className="space-y-4">
+          <div aria-live="polite" className="space-y-4">
+            {current && (
+              <div className="flex flex-row justify-between items-center" aria-busy={isLoading}>
+                <div>
+                  <p className="scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl">
+                    {current.temp}°C
+                  </p>
+                  <p className="weather-location">
+                    {current.name}, {current.country}
+                  </p>
+                </div>
+                <img className="w-24" src={ICON_ENUM[current.type]} alt={current.type} />
               </div>
+            )}
 
-              <figure>
-                <img
-                  className="w-24"
-                  src={ICON_ENUM[weather.type]}
-                  alt={weather.type}
-                />
-                <figcaption></figcaption>
-              </figure>
-            </div>
+            {geo.status === "locating" && (
+              <p className="text-sm text-muted-foreground">Finding your location…</p>
+            )}
+
+            {(geo.status === "unsupported" || geo.status === "error") && (
+              <p role="alert" className="text-sm text-destructive">
+                {GEOLOCATION_MESSAGES[geo.status === "error" ? geo.reason : "unsupported"]}
+              </p>
+            )}
+
+            {weather.status === "error" && (
+              <p role="alert" className="text-sm text-destructive">
+                {weatherErrorMessage(weather.error)}
+              </p>
+            )}
+          </div>
+
+          {geo.status === "error" && geo.reason !== "denied" && (
+            <Button className="w-full" onClick={geo.retry}>
+              Try again
+            </Button>
           )}
 
-          {!weather && (
-            <Button className="w-full" onClick={handleClickLoadWeather}>
-              View your weather
+          {geo.status !== "unsupported" && geo.status !== "error" && (
+            <Button
+              className="w-full"
+              disabled={!position || isLoading}
+              onClick={() => position && weather.load(position)}
+            >
+              {isLoading ? "Loading…" : current ? "Refresh" : "View your weather"}
             </Button>
           )}
         </CardContent>

@@ -1,28 +1,28 @@
 import App from "./App";
 import { render, screen, userEvent } from "./utils/test-utils";
-import { getWeatherByCoords } from "@/api/services/weather.service";
+import { getWeatherByCoords, WeatherError, type Weather } from "@/api/services/weather.service";
 import { ICON_ENUM } from "@/enums/icons.enum";
+import { GEOLOCATION_MESSAGES } from "@/helpers/messages";
 
 vi.mock("@/helpers/envManager", () => ({
   appName: "Weather App",
   appVersion: "1.0.0",
 }));
 
-vi.mock("@/api/services/weather.service", () => ({
+vi.mock("@/api/services/weather.service", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/services/weather.service")>()),
   getWeatherByCoords: vi.fn(),
 }));
 
 const getWeatherMock = vi.mocked(getWeatherByCoords);
 
 const LISBON = { latitude: 38.72, longitude: -9.14 };
+const LISBON_WEATHER: Weather = { temp: 21, type: "clouds", name: "Lisbon", country: "PT" };
 
 type Geo = Pick<Geolocation, "getCurrentPosition">;
 
 function setGeolocation(geo: Geo | undefined) {
-  Object.defineProperty(window.navigator, "geolocation", {
-    value: geo,
-    configurable: true,
-  });
+  Object.defineProperty(window.navigator, "geolocation", { value: geo, configurable: true });
 }
 
 /** Geolocation that answers immediately with the given coordinates. */
@@ -34,11 +34,11 @@ function grantPosition(coords = LISBON) {
   return getCurrentPosition;
 }
 
-/** Geolocation that calls the error callback, if one is given. */
-function denyPosition() {
+/** Geolocation that fails with the given error code (1 denied, 2 unavailable, 3 timeout). */
+function failPosition(code: 1 | 2 | 3) {
   const getCurrentPosition = vi.fn(
     (_success: PositionCallback, error?: PositionErrorCallback | null) =>
-      error?.({ code: 1, message: "User denied Geolocation" } as GeolocationPositionError)
+      error?.({ code, message: "failed" } as GeolocationPositionError)
   );
   setGeolocation({ getCurrentPosition } as Geo);
   return getCurrentPosition;
@@ -49,20 +49,28 @@ function pendingPosition() {
   setGeolocation({ getCurrentPosition: vi.fn() } as Geo);
 }
 
-const LISBON_WEATHER = {
-  temp: 21,
-  type: "clouds",
-  name: "Lisbon",
-  country: "PT",
-} as const;
+/** A promise you resolve later, to observe loading states. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+const viewButton = () => screen.getByRole("button", { name: "View your weather" });
 
 describe("App", () => {
   beforeEach(() => {
     getWeatherMock.mockReset();
+    vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
     setGeolocation(undefined);
+    vi.restoreAllMocks();
   });
 
   describe("layout", () => {
@@ -80,24 +88,62 @@ describe("App", () => {
       expect(screen.getByText("Version 1.0.0")).toBeInTheDocument();
     });
 
-    it("shows the load button before any weather is loaded", () => {
+    it("shows an enabled load button once the position is known", () => {
       render(<App />);
-      expect(screen.getByRole("button", { name: "View your weather" })).toBeInTheDocument();
+      expect(viewButton()).toBeEnabled();
       expect(getWeatherMock).not.toHaveBeenCalled();
     });
   });
 
-  describe("geolocation", () => {
-    it("requests the current position on mount", () => {
+  describe("geolocation (A4, A6)", () => {
+    it("requests the current position on mount, with a timeout", () => {
       const getCurrentPosition = grantPosition();
       render(<App />);
       expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+      expect(getCurrentPosition).toHaveBeenCalledWith(expect.any(Function), expect.any(Function), expect.objectContaining({ timeout: expect.any(Number) }));
     });
 
-    it("shows an error when geolocation is not supported", () => {
+    it("shows a message and no button when geolocation is not supported", () => {
       setGeolocation(undefined);
       render(<App />);
-      expect(screen.getByText("Geolocation is not supported")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(GEOLOCATION_MESSAGES.unsupported);
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it("disables the button while locating", () => {
+      pendingPosition();
+      render(<App />);
+      expect(screen.getByText("Finding your location…")).toBeInTheDocument();
+      expect(viewButton()).toBeDisabled();
+    });
+
+    it("never requests weather for 0,0 before a position is known", async () => {
+      pendingPosition();
+      render(<App />);
+      await userEvent.click(viewButton());
+      expect(getWeatherMock).not.toHaveBeenCalled();
+    });
+
+    it("explains how to fix a denied permission, without a retry button", () => {
+      failPosition(1);
+      render(<App />);
+      expect(screen.getByRole("alert")).toHaveTextContent(GEOLOCATION_MESSAGES.denied);
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      [2, "unavailable"],
+      [3, "timeout"],
+    ] as const)("shows a retryable message for error code %i (%s)", async (code, reason) => {
+      const getCurrentPosition = failPosition(code);
+      render(<App />);
+      expect(screen.getByRole("alert")).toHaveTextContent(GEOLOCATION_MESSAGES[reason]);
+
+      grantPosition();
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+      expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+      expect(viewButton()).toBeEnabled();
     });
   });
 
@@ -107,81 +153,97 @@ describe("App", () => {
       getWeatherMock.mockResolvedValue(LISBON_WEATHER);
       render(<App />);
 
-      await userEvent.click(screen.getByRole("button", { name: "View your weather" }));
+      await userEvent.click(viewButton());
 
-      expect(getWeatherMock).toHaveBeenCalledWith(LISBON.latitude, LISBON.longitude);
+      expect(getWeatherMock).toHaveBeenCalledWith(LISBON.latitude, LISBON.longitude, {
+        signal: expect.any(AbortSignal),
+      });
     });
 
-    it("shows temperature, location and icon, and hides the button", async () => {
+    it("shows a disabled loading button while the request is pending", async () => {
+      grantPosition();
+      const request = deferred<Weather>();
+      getWeatherMock.mockReturnValue(request.promise);
+      render(<App />);
+
+      await userEvent.click(viewButton());
+
+      expect(screen.getByRole("button", { name: "Loading…" })).toBeDisabled();
+      request.resolve(LISBON_WEATHER);
+      expect(await screen.findByText("21°C")).toBeInTheDocument();
+    });
+
+    it("shows temperature, location and icon, then offers a refresh", async () => {
       grantPosition();
       getWeatherMock.mockResolvedValue(LISBON_WEATHER);
       render(<App />);
 
-      await userEvent.click(screen.getByRole("button", { name: "View your weather" }));
+      await userEvent.click(viewButton());
 
       expect(await screen.findByText("21°C")).toBeInTheDocument();
       expect(screen.getByText("Lisbon, PT")).toBeInTheDocument();
       expect(screen.getByRole("img", { name: "clouds" })).toHaveAttribute("src", ICON_ENUM.clouds);
-      expect(screen.queryByRole("button", { name: "View your weather" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
     });
 
-    it("shows negative temperatures", async () => {
+    it("refreshes, keeping the current weather visible while loading", async () => {
       grantPosition();
-      getWeatherMock.mockResolvedValue({ ...LISBON_WEATHER, temp: -4, type: "snow" });
+      getWeatherMock.mockResolvedValueOnce(LISBON_WEATHER);
+      render(<App />);
+      await userEvent.click(viewButton());
+      await screen.findByText("21°C");
+
+      const request = deferred<Weather>();
+      getWeatherMock.mockReturnValueOnce(request.promise);
+      await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+      expect(screen.getByText("21°C")).toBeInTheDocument();
+      request.resolve({ ...LISBON_WEATHER, temp: 23 });
+      expect(await screen.findByText("23°C")).toBeInTheDocument();
+      expect(getWeatherMock).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(["snow", "thunderstorm", "atmosphere"] as const)("shows the %s icon", async (type) => {
+      grantPosition();
+      getWeatherMock.mockResolvedValue({ ...LISBON_WEATHER, temp: -4, type });
       render(<App />);
 
-      await userEvent.click(screen.getByRole("button", { name: "View your weather" }));
+      await userEvent.click(viewButton());
 
       expect(await screen.findByText("-4°C")).toBeInTheDocument();
-      expect(screen.getByRole("img", { name: "snow" })).toHaveAttribute("src", ICON_ENUM.snow);
-    });
-
-    it.each(["thunderstorm", "atmosphere"] as const)("shows the %s icon", async (type) => {
-      grantPosition();
-      getWeatherMock.mockResolvedValue({ ...LISBON_WEATHER, type });
-      render(<App />);
-
-      await userEvent.click(screen.getByRole("button", { name: "View your weather" }));
-
-      expect(await screen.findByRole("img", { name: type })).toHaveAttribute("src", ICON_ENUM[type]);
+      expect(screen.getByRole("img", { name: type })).toHaveAttribute("src", ICON_ENUM[type]);
     });
   });
 
   describe("load errors (A3)", () => {
-    it("shows the error instead of crashing when loading fails", async () => {
+    it("shows a friendly message for a WeatherError and lets the user retry", async () => {
       grantPosition();
-      getWeatherMock.mockRejectedValue(new Error("Network error while fetching the weather"));
+      getWeatherMock.mockRejectedValueOnce(new WeatherError("network", "fetch failed"));
       render(<App />);
 
-      await userEvent.click(screen.getByRole("button", { name: "View your weather" }));
+      await userEvent.click(viewButton());
 
-      expect(await screen.findByText("Network error while fetching the weather")).toBeInTheDocument();
-    });
-  });
+      expect(await screen.findByRole("alert")).toHaveTextContent(/can't reach the weather service/i);
+      expect(console.error).toHaveBeenCalled();
 
-  // Known bugs (docs/TECHNICAL_PLAN.md). These pass while the bug exists;
-  // when Phase 1 fixes it they fail: then turn them into normal tests.
-  describe("known bugs", () => {
-    it.fails("A4: shows a message when location permission is denied", () => {
-      denyPosition();
-      render(<App />);
-      expect(screen.getByText(/denied|permission/i)).toBeInTheDocument();
+      getWeatherMock.mockResolvedValueOnce(LISBON_WEATHER);
+      await userEvent.click(viewButton());
+      expect(await screen.findByText("21°C")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
-    it.fails("A4/A6: disables the button until a position is known", () => {
-      pendingPosition();
+    it("keeps the last weather when a refresh fails", async () => {
+      grantPosition();
+      getWeatherMock.mockResolvedValueOnce(LISBON_WEATHER);
       render(<App />);
-      expect(screen.getByRole("button", { name: "View your weather" })).toBeDisabled();
-    });
+      await userEvent.click(viewButton());
+      await screen.findByText("21°C");
 
-    it.fails("A4: does not request weather for 0,0 before a position is known", async () => {
-      pendingPosition();
-      getWeatherMock.mockResolvedValue(LISBON_WEATHER);
-      render(<App />);
+      getWeatherMock.mockRejectedValueOnce(new WeatherError("timeout", "timed out"));
+      await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
 
-      await userEvent.click(screen.getByRole("button", { name: "View your weather" }));
-
-      expect(getWeatherMock).not.toHaveBeenCalledWith(0, 0);
+      expect(await screen.findByRole("alert")).toHaveTextContent(/took too long/i);
+      expect(screen.getByText("21°C")).toBeInTheDocument();
     });
   });
 });
