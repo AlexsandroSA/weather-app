@@ -135,6 +135,16 @@ describe("App", () => {
       expect(await screen.findByText("-4°C")).toBeInTheDocument();
       expect(screen.getByRole("img", { name: "snow" })).toHaveAttribute("src", ICON_ENUM.snow);
     });
+
+    it.each(["thunderstorm", "atmosphere"] as const)("shows the %s icon", async (type) => {
+      grantPosition();
+      getWeatherMock.mockResolvedValue({ ...LISBON_WEATHER, type });
+      render(<App />);
+
+      await userEvent.click(screen.getByRole("button", { name: "View your weather" }));
+
+      expect(await screen.findByRole("img", { name: type })).toHaveAttribute("src", ICON_ENUM[type]);
+    });
   });
 
   // Known bugs (docs/TECHNICAL_PLAN.md). These pass while the bug exists;
@@ -162,16 +172,6 @@ describe("App", () => {
       await userEvent.click(screen.getByRole("button", { name: "View your weather" }));
 
       expect(getWeatherMock).not.toHaveBeenCalledWith(0, 0);
-    });
-
-    it.fails("A1: shows an icon for thunderstorm", async () => {
-      grantPosition();
-      getWeatherMock.mockResolvedValue({ ...LISBON_WEATHER, type: "thunderstorm" as never });
-      render(<App />);
-
-      await userEvent.click(screen.getByRole("button", { name: "View your weather" }));
-
-      expect(await screen.findByRole("img", { name: "thunderstorm" })).toHaveAttribute("src");
     });
   });
 });

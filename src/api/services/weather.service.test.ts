@@ -72,12 +72,16 @@ describe("getWeatherByCoords", () => {
     expect(result?.temp).toBe(celsius);
   });
 
-  it("lower-cases the condition", async () => {
-    mockFetchJson(owmPayload({ main: "Thunderstorm" }));
+  it.each([
+    ["Thunderstorm", "thunderstorm"],
+    ["Mist", "atmosphere"],
+    ["Unknown", "clouds"],
+  ])("maps the OWM condition %s to %s", async (main, expected) => {
+    mockFetchJson(owmPayload({ main }));
 
     const result = await getWeatherByCoords(0, 0);
 
-    expect(result?.type).toBe("thunderstorm");
+    expect(result?.type).toBe(expected);
   });
 
   // Current behavior: every failure is swallowed, logged and returns undefined.

@@ -1,4 +1,5 @@
 import { apiUrl, apikey } from '../../helpers/envManager';
+import { toCondition } from '../../domain/condition';
 
 
 export async function getWeatherByCoords(lat: number, lon: number) {
@@ -7,7 +8,7 @@ export async function getWeatherByCoords(lat: number, lon: number) {
         .then(data => {
             return {
                 temp: Math.round(data.main.temp -273.15),
-                type: data.weather[0].main.toLocaleLowerCase(),
+                type: toCondition(data.weather[0].main),
                 name: data.name,
                 country: data.sys.country,
             };

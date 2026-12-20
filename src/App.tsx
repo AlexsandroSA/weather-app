@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ICON_ENUM } from "@/enums/icons.enum";
-import { TIcon } from "@/types/icon.type";
+import type { Condition } from "@/domain/condition";
 
 interface ErrorMessage {
   status: string;
@@ -19,7 +19,7 @@ interface ErrorMessage {
 
 interface Weather {
   temp: number;
-  type: TIcon;
+  type: Condition;
   name: string;
   country: string;
 }
