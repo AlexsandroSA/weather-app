@@ -2,7 +2,7 @@
 
 [![Netlify Status](https://api.netlify.com/api/v1/badges/e620c35f-9261-44f4-ad69-f685de443b93/deploy-status)](https://app.netlify.com/sites/hopeful-morse-972f17/deploys)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Node Version](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](https://nodejs.org)
+[![Node Version](https://img.shields.io/badge/node-%3E%3D24-brightgreen)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.2-blue)](https://www.typescriptlang.org/)
 
 A fast, simple and intuitive weather app with a clean interface — no clutter, no ads.
@@ -23,7 +23,7 @@ A fast, simple and intuitive weather app with a clean interface — no clutter, 
 
 ### Prerequisites
 
-- Node.js 20 or higher
+- Node.js 24 or higher (see `.nvmrc`)
 - npm or yarn
 - [OpenWeatherMap API key](https://openweathermap.org/appid) (free)
 
