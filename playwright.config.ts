@@ -53,7 +53,6 @@ export default defineConfig({
     // Vite keeps VITE_* variables that already exist in the environment over .env files.
     env: {
       VITE_NAME: "Weather App",
-      VITE_VERSION: "e2e",
       VITE_API_URL: E2E_API_URL,
       VITE_API_KEY: "e2e-key",
     },

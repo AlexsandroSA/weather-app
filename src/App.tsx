@@ -1,5 +1,5 @@
 import { useEffect, type CSSProperties } from "react";
-import { appName, appVersion } from "@/helpers/envManager";
+import { appName } from "@/helpers/envManager";
 import { GEOLOCATION_MESSAGES, weatherErrorMessage } from "@/helpers/messages";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useWeather } from "@/hooks/useWeather";
@@ -116,14 +116,13 @@ const App = () => {
           )}
         </CardContent>
 
-        <CardFooter className="justify-between">
-          <p className="text-sm text-muted-foreground">Version {appVersion}</p>
-          {current && (
+        {current && (
+          <CardFooter className="justify-end">
             <Button variant="ghost" size="sm" aria-pressed={!effects} onClick={toggleEffects}>
               Reduce effects
             </Button>
-          )}
-        </CardFooter>
+          </CardFooter>
+        )}
       </Card>
     </main>
   );

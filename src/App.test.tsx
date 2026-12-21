@@ -7,7 +7,6 @@ import { GEOLOCATION_MESSAGES } from "@/helpers/messages";
 
 vi.mock("@/helpers/envManager", () => ({
   appName: "Weather App",
-  appVersion: "1.0.0",
 }));
 
 vi.mock("@/api/services/weather.service", async (importOriginal) => ({
@@ -84,11 +83,6 @@ describe("App", () => {
       render(<App />);
       const heading = screen.getByRole("heading", { level: 1, name: "Weather App" });
       expect(screen.getByRole("main")).toContainElement(heading);
-    });
-
-    it("renders the version in the footer", () => {
-      render(<App />);
-      expect(screen.getByText("Version 1.0.0")).toBeInTheDocument();
     });
 
     it("shows an enabled load button once the position is known", () => {
