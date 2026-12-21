@@ -1,70 +1,46 @@
 import { defineConfig, devices } from "@playwright/test";
-import dotenv from "dotenv";
 
-dotenv.config();
+const PORT = 5173;
+const BASE_URL = `http://localhost:${PORT}`;
 
 /**
+ * E2E tests run against the Vite dev server, started automatically.
+ * The weather API is a fake host that every test stubs with page.route,
+ * so no real API key or network is needed.
  * See https://playwright.dev/docs/test-configuration.
  */
+export const E2E_API_URL = "https://weather-api.e2e.test/data/2.5";
+
 export default defineConfig({
   testDir: "./tests-e2e",
-  /* Run tests in files in parallel */
   fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: "html",
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "html",
   use: {
-    baseURL: process.env.VITE_APP_URL,
+    baseURL: BASE_URL,
     trace: "on-first-retry",
+    // Keep timing stable: no animations (see docs/ANIMATIONS.md, section 9).
+    contextOptions: { reducedMotion: "reduce" },
+    // The service worker would cache responses across tests.
+    serviceWorkers: "block",
   },
-  /* Configure projects for major browsers */
   projects: [
-    {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
-    },
-
-    {
-      name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
-    },
-
-    {
-      name: "webkit",
-      use: { ...devices["Desktop Safari"] },
-    },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
-
-  /* Run your local dev server before starting the tests */
-  // webServer: {
-  //   command: 'npm run start',
-  //   url: 'http://127.0.0.1:3000',
-  //   reuseExistingServer: !process.env.CI,
-  // },
+  webServer: {
+    command: `npm start -- --port ${PORT} --strictPort`,
+    url: BASE_URL,
+    reuseExistingServer: !process.env.CI,
+    // Vite keeps VITE_* variables that already exist in the environment over .env files.
+    env: {
+      VITE_NAME: "Weather App",
+      VITE_VERSION: "e2e",
+      VITE_API_URL: E2E_API_URL,
+      VITE_API_KEY: "e2e-key",
+    },
+  },
 });

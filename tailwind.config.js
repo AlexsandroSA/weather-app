@@ -57,6 +57,18 @@ module.exports = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      // Motion tokens (src/index.css, docs/ANIMATIONS.md section 4).
+      transitionDuration: {
+        "motion-instant": "var(--motion-duration-instant)",
+        "motion-fast": "var(--motion-duration-fast)",
+        "motion-base": "var(--motion-duration-base)",
+        "motion-slow": "var(--motion-duration-slow)",
+      },
+      transitionTimingFunction: {
+        "motion-standard": "var(--motion-ease-standard)",
+        "motion-enter": "var(--motion-ease-enter)",
+        "motion-exit": "var(--motion-ease-exit)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },

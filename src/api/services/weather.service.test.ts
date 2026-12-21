@@ -1,17 +1,30 @@
-// `it` is imported explicitly: the global one is typed by @types/jest,
-// which has no `it.fails` (TECHNICAL_PLAN Q4).
-import { it } from "vitest";
-import { getWeatherByCoords } from "./weather.service";
+import {
+  buildWeatherUrl,
+  getWeatherByCoords,
+  REQUEST_TIMEOUT_MS,
+  roundCoordinate,
+  WeatherError,
+  type WeatherErrorKind,
+} from "./weather.service";
 
-vi.mock("../../helpers/envManager", () => ({
+const env = vi.hoisted(() => ({
   apiUrl: "https://api.test/data/2.5",
   apikey: "test-key",
 }));
 
-// Minimal OpenWeatherMap "current weather" payload.
+vi.mock("@/helpers/envManager", () => ({
+  get apiUrl() {
+    return env.apiUrl;
+  },
+  get apikey() {
+    return env.apikey;
+  },
+}));
+
+// Minimal OpenWeatherMap "current weather" payload (units=metric).
 function owmPayload(overrides: { temp?: number; main?: string } = {}) {
   return {
-    main: { temp: overrides.temp ?? 294.15 },
+    main: { temp: overrides.temp ?? 21.3 },
     weather: [{ main: overrides.main ?? "Clouds" }],
     name: "Lisbon",
     sys: { country: "PT" },
@@ -28,27 +41,70 @@ function mockFetchJson(body: unknown, init: { ok?: boolean; status?: number } = 
   return fetchMock;
 }
 
+async function expectWeatherError(promise: Promise<unknown>, kind: WeatherErrorKind) {
+  const error = await promise.then(
+    () => undefined,
+    (e: unknown) => e
+  );
+  expect(error).toBeInstanceOf(WeatherError);
+  expect((error as WeatherError).kind).toBe(kind);
+  return error as WeatherError;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  env.apiUrl = "https://api.test/data/2.5";
+  env.apikey = "test-key";
+});
+
+describe("roundCoordinate", () => {
+  it.each([
+    [38.716_9, 38.72],
+    [-9.139_4, -9.14],
+    [0, 0],
+  ])("rounds %s to %s", (input, expected) => {
+    expect(roundCoordinate(input)).toBe(expected);
+  });
+});
+
+describe("buildWeatherUrl", () => {
+  it("builds the current-weather URL with rounded coordinates, metric units and key", () => {
+    const url = new URL(buildWeatherUrl(38.716_9, -9.139_4));
+    expect(url.origin + url.pathname).toBe("https://api.test/data/2.5/weather");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      lat: "38.72",
+      lon: "-9.14",
+      units: "metric",
+      appid: "test-key",
+    });
+  });
+
+  it("tolerates a trailing slash in the base URL", () => {
+    env.apiUrl = "https://api.test/data/2.5/";
+    expect(buildWeatherUrl(1, 2)).toMatch(/^https:\/\/api\.test\/data\/2\.5\/weather\?/);
+  });
+
+  it("resolves a relative base URL (proxy) against the page and omits an empty key", () => {
+    env.apiUrl = "/api";
+    env.apikey = "";
+    const url = new URL(buildWeatherUrl(1, 2));
+    expect(url.origin).toBe(window.location.origin);
+    expect(url.pathname).toBe("/api/weather");
+    expect(url.searchParams.has("appid")).toBe(false);
+  });
+});
+
 describe("getWeatherByCoords", () => {
-  let logSpy: ReturnType<typeof vi.spyOn>;
-
-  beforeEach(() => {
-    logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    logSpy.mockRestore();
-  });
-
-  it("calls the current-weather endpoint with coordinates and API key", async () => {
+  it("requests the built URL with an abort signal", async () => {
     const fetchMock = mockFetchJson(owmPayload());
 
     await getWeatherByCoords(38.72, -9.14);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.test/data/2.5/weather?lat=38.72&lon=-9.14&appid=test-key"
-    );
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(buildWeatherUrl(38.72, -9.14));
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("maps the response to temp, type, name and country", async () => {
@@ -63,65 +119,110 @@ describe("getWeatherByCoords", () => {
   });
 
   it.each([
-    { kelvin: 273.15, celsius: 0 },
-    { kelvin: 294.8, celsius: 22 },
-    { kelvin: 294.4, celsius: 21 },
-    { kelvin: 263.15, celsius: -10 },
-  ])("converts $kelvin K to $celsius °C, rounded", async ({ kelvin, celsius }) => {
-    mockFetchJson(owmPayload({ temp: kelvin }));
-
+    { metric: 21.5, expected: 22 },
+    { metric: 21.4, expected: 21 },
+    { metric: -3.6, expected: -4 },
+    { metric: 0, expected: 0 },
+  ])("rounds $metric °C to $expected", async ({ metric, expected }) => {
+    mockFetchJson(owmPayload({ temp: metric }));
     const result = await getWeatherByCoords(0, 0);
-
-    expect(result?.temp).toBe(celsius);
+    expect(result.temp).toBe(expected);
   });
 
-  it("lower-cases the condition", async () => {
-    mockFetchJson(owmPayload({ main: "Thunderstorm" }));
-
+  it.each([
+    ["Thunderstorm", "thunderstorm"],
+    ["Mist", "atmosphere"],
+    ["Unknown", "clouds"],
+  ])("maps the OWM condition %s to %s", async (main, expected) => {
+    mockFetchJson(owmPayload({ main }));
     const result = await getWeatherByCoords(0, 0);
-
-    expect(result?.type).toBe("thunderstorm");
+    expect(result.type).toBe(expected);
   });
 
-  // Current behavior: every failure is swallowed, logged and returns undefined.
-  // TECHNICAL_PLAN Phase 1 changes this to throw typed errors.
-  it("resolves undefined and logs when the network fails", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+  describe("errors (A3, A5, A8)", () => {
+    it("rejects as misconfigured when the API URL is missing, without fetching", async () => {
+      env.apiUrl = "";
+      const fetchMock = mockFetchJson(owmPayload());
+      await expectWeatherError(getWeatherByCoords(0, 0), "misconfigured");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
 
-    await expect(getWeatherByCoords(0, 0)).resolves.toBeUndefined();
-    expect(logSpy).toHaveBeenCalled();
+    it("rejects as misconfigured when calling OWM directly without a key", async () => {
+      env.apikey = "";
+      await expectWeatherError(getWeatherByCoords(0, 0), "misconfigured");
+    });
+
+    it("rejects with a network error when fetch fails", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+      await expectWeatherError(getWeatherByCoords(0, 0), "network");
+    });
+
+    it.each([
+      [401, "unauthorized"],
+      [429, "rate_limited"],
+      [500, "http"],
+      [404, "http"],
+    ] as const)("rejects HTTP %i as %s", async (status, kind) => {
+      mockFetchJson({ cod: status, message: "error" }, { ok: false, status });
+      const error = await expectWeatherError(getWeatherByCoords(0, 0), kind);
+      expect(error.status).toBe(status);
+    });
+
+    it("rejects when the body is not valid JSON", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue({
+          ok: true,
+          status: 200,
+          json: () => Promise.reject(new SyntaxError("Unexpected token")),
+        })
+      );
+      await expectWeatherError(getWeatherByCoords(0, 0), "invalid_response");
+    });
+
+    it.each([
+      ["null", null],
+      ["missing main", { ...owmPayload(), main: undefined }],
+      ["empty weather list", { ...owmPayload(), weather: [] }],
+      ["non-numeric temp", { ...owmPayload(), main: { temp: "21" } }],
+      ["missing country", { ...owmPayload(), sys: {} }],
+    ])("rejects an unexpected shape (%s)", async (_label, body) => {
+      mockFetchJson(body);
+      await expectWeatherError(getWeatherByCoords(0, 0), "invalid_response");
+    });
   });
 
-  it("resolves undefined when the API answers with an error body", async () => {
-    mockFetchJson({ cod: 401, message: "Invalid API key" }, { ok: false, status: 401 });
+  describe("cancellation (A9)", () => {
+    // A fetch that only settles when its signal aborts.
+    function stubHangingFetch() {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          (_url: string, init: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              init.signal?.addEventListener("abort", () =>
+                reject(new DOMException("Aborted", "AbortError"))
+              );
+            })
+        )
+      );
+    }
 
-    await expect(getWeatherByCoords(0, 0)).resolves.toBeUndefined();
-  });
+    it("rejects as aborted when the caller aborts", async () => {
+      stubHangingFetch();
+      const controller = new AbortController();
+      const promise = getWeatherByCoords(0, 0, { signal: controller.signal });
+      controller.abort();
+      await expectWeatherError(promise, "aborted");
+    });
 
-  it("resolves undefined when the body is not valid JSON", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: () => Promise.reject(new SyntaxError("Unexpected token")),
-      })
-    );
-
-    await expect(getWeatherByCoords(0, 0)).resolves.toBeUndefined();
-  });
-
-  // Known bugs (docs/TECHNICAL_PLAN.md). These pass while the bug exists;
-  // when Phase 1 fixes it they fail: then turn them into normal tests.
-  it.fails("known bug A3/A5: rejects when the API returns an HTTP error", async () => {
-    mockFetchJson({ cod: 401, message: "Invalid API key" }, { ok: false, status: 401 });
-
-    await expect(getWeatherByCoords(0, 0)).rejects.toThrow();
-  });
-
-  it.fails("known bug A3: rejects when the network fails", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
-
-    await expect(getWeatherByCoords(0, 0)).rejects.toThrow();
+    it("rejects as timeout after REQUEST_TIMEOUT_MS", async () => {
+      vi.useFakeTimers();
+      stubHangingFetch();
+      const promise = getWeatherByCoords(0, 0);
+      const settled = expectWeatherError(promise, "timeout");
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+      await settled;
+    });
   });
 });
