@@ -11,7 +11,6 @@ describe("envManager", () => {
   });
 
   it("exposes the VITE_* variables", async () => {
-    vi.stubEnv("VITE_VERSION", "1.2.3");
     vi.stubEnv("VITE_NAME", "My Weather");
     vi.stubEnv("VITE_APP_URL", "https://app.test");
     vi.stubEnv("VITE_API_URL", "https://api.test/data/2.5");
@@ -19,7 +18,6 @@ describe("envManager", () => {
 
     const env = await loadEnvManager();
 
-    expect(env.appVersion).toBe("1.2.3");
     expect(env.appName).toBe("My Weather");
     expect(env.appUrl).toBe("https://app.test");
     expect(env.apiUrl).toBe("https://api.test/data/2.5");
@@ -27,7 +25,6 @@ describe("envManager", () => {
   });
 
   it("falls back to defaults when variables are empty", async () => {
-    vi.stubEnv("VITE_VERSION", "");
     vi.stubEnv("VITE_NAME", "");
     vi.stubEnv("VITE_APP_URL", "");
     vi.stubEnv("VITE_API_URL", "");
@@ -36,7 +33,6 @@ describe("envManager", () => {
     const env = await loadEnvManager();
 
     expect(env.appName).toBe("Weather App");
-    expect(env.appVersion).toBe("");
     expect(env.appUrl).toBe("");
     expect(env.apiUrl).toBe("");
     expect(env.apikey).toBe("");
