@@ -96,7 +96,7 @@ body {
   align-items: center;
 }
 /* ------------------------------------------------------------------
- * Motion (docs/ANIMATIONS.md). Tokens first; use them everywhere.
+ * Motion. Tokens first; use them everywhere.
  * ------------------------------------------------------------------ */
 :root {
   --motion-duration-instant: 100ms;

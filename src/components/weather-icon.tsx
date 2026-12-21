@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /*
  * Bundled weather icons (inline SVG, no network request).
  * Parts carry `wi-*` class names so CSS can animate them later
- * (docs/ANIMATIONS.md, level 2: SVG animated with CSS).
+ * (SVG animated with CSS).
  */
 
 const CLOUD_PATH =

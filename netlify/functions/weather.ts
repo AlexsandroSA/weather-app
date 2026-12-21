@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * Same-origin proxy for OpenWeatherMap "current weather" (TECHNICAL_PLAN S1, D2).
+ * Same-origin proxy for OpenWeatherMap "current weather".
  * The API key stays on the server (OPENWEATHER_API_KEY), so it is not in
  * the client bundle. Opt-in: the client uses it when VITE_API_URL is "/api".
  *

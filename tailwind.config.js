@@ -57,7 +57,7 @@ module.exports = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
-      // Motion tokens (src/index.css, docs/ANIMATIONS.md section 4).
+      // Motion tokens (src/index.css).
       transitionDuration: {
         "motion-instant": "var(--motion-duration-instant)",
         "motion-fast": "var(--motion-duration-fast)",

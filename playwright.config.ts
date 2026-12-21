@@ -23,7 +23,7 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",
-    // Keep timing stable: no animations (see docs/ANIMATIONS.md, section 9).
+    // Keep timing stable: no animations.
     contextOptions: { reducedMotion: "reduce" },
     // The service worker would cache responses across tests.
     serviceWorkers: "block",

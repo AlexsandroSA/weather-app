@@ -11,7 +11,7 @@ import { usePageHidden } from "@/hooks/usePageHidden";
 
 const LAYERS = ["none", ...CONDITIONS] as const;
 
-/** Particle counts stay small (docs/ANIMATIONS.md: about 40 DOM elements max). */
+/** Particle counts stay small (about 40 DOM elements max). */
 const PARTICLES: Partial<Record<Condition, { kind: "drop" | "flake"; count: number }>> = {
   drizzle: { kind: "drop", count: 18 },
   rain: { kind: "drop", count: 36 },

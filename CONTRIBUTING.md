@@ -21,7 +21,7 @@ Rules:
 - **Unfinished work** may be merged only if it is hidden (not reachable in the UI) and doesn't break anything.
 - **Squash-merge**, so each PR becomes one Conventional Commit on `main`.
 - **Tests come with the change.** Bug fixes start with a failing test; known bugs can be pinned with `it.fails` until fixed.
-- **Animations follow [docs/ANIMATIONS.md](docs/ANIMATIONS.md)** (CSS first, motion tokens, reduced motion).
+- **Animations are CSS first**, use the motion tokens and respect reduced motion.
 
 ## Guardrails
 
