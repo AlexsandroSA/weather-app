@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- One small, focused change. Link the plan item if any, e.g. TECHNICAL_PLAN A3. -->
+<!-- One small, focused change. Link the related issue if any. -->
 
 ## Type of change
 

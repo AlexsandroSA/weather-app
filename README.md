@@ -107,10 +107,6 @@ The site deploys as static files from `build/`, with security headers from `publ
 
 ## 📚 Documentation
 
-- [docs/PROJECT.md](docs/PROJECT.md) — idea and goal, architecture, configuration and current state
-- [docs/GLOSSARY.md](docs/GLOSSARY.md) — main concepts and terms mapped to the code
-- [docs/TECHNICAL_PLAN.md](docs/TECHNICAL_PLAN.md) — technical analysis, phased plan and its status
-- [docs/ANIMATIONS.md](docs/ANIMATIONS.md) — animation and micro-interaction guidelines (CSS first, then SVG, native JS, libraries)
 - [CONTRIBUTING.md](CONTRIBUTING.md) — trunk-based workflow, small PRs and guardrails
 
 ## 📄 License
