@@ -1,5 +1,5 @@
 // @vitest-environment node
-import handler, { config, OWM_CURRENT_WEATHER_URL } from "./weather";
+import handler, { config, OWM_CURRENT_WEATHER_URL } from "../functions/weather";
 
 const request = (query: string, method = "GET") =>
   new Request(`https://app.test/api/weather${query}`, { method });
