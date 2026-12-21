@@ -26,7 +26,7 @@
       "name": "How's the weather today?",
       "short_name": "Today",
       "description": "View weather information for today",
-      "url": "/today?source=pwa",
+      "url": "/?source=pwa-shortcut",
       "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192" }]
     }
   ],

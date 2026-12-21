@@ -64,3 +64,10 @@ describe("Card composition", () => {
     expect(screen.getByText("Version 1.0.0")).toBeInTheDocument();
   });
 });
+
+describe("CardTitle heading level", () => {
+  it.each(["h1", "h2", "h4"] as const)("renders as %s when asked", (level) => {
+    render(<CardTitle as={level}>Title</CardTitle>);
+    expect(screen.getByRole("heading", { name: "Title", level: Number(level[1]) })).toBeInTheDocument();
+  });
+});

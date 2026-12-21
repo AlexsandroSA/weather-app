@@ -78,3 +78,14 @@ describe("Button", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
+
+describe("Button micro-interactions", () => {
+  it("uses the motion tokens for press feedback", () => {
+    render(<Button>Press</Button>);
+    expect(screen.getByRole("button", { name: "Press" })).toHaveClass(
+      "duration-motion-fast",
+      "ease-motion-standard",
+      "active:scale-[0.97]"
+    );
+  });
+});
