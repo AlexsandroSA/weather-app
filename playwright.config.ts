@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 5173;
+// Not Vite's default 5173: a dev server you already run there has the real
+// API URL, and reusing it would bypass the stubbed API every test relies on.
+const PORT = 5199;
 const BASE_URL = `http://localhost:${PORT}`;
 
 /**
@@ -27,9 +29,22 @@ export default defineConfig({
     serviceWorkers: "block",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // Locally, drive the installed Google Chrome: no browser download needed.
+        // CI installs Playwright's own Chromium (see pull_request.yml).
+        channel: process.env.CI ? undefined : "chrome",
+      },
+    },
+    // Opt-in (E2E_ALL_BROWSERS=1, after `npx playwright install firefox webkit`).
+    ...(process.env.E2E_ALL_BROWSERS
+      ? [
+          { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+          { name: "webkit", use: { ...devices["Desktop Safari"] } },
+        ]
+      : []),
   ],
   webServer: {
     command: `npm start -- --port ${PORT} --strictPort`,
